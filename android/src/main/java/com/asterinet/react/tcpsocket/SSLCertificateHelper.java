@@ -2,7 +2,6 @@ package com.asterinet.react.tcpsocket;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.RawRes;
@@ -25,7 +24,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.RSAPublicKey;
 import java.text.SimpleDateFormat;
-import java.util.Base64;
+import android.util.Base64;
 import java.util.Date;
 import java.util.Locale;
 
@@ -262,12 +261,13 @@ final class SSLCertificateHelper {
                     certDetails.putMap("subject", parseDN(cert.getSubjectDN().getName()));
                     certDetails.putMap("issuer", parseDN(cert.getIssuerDN().getName()));
                     certDetails.putBoolean("ca", cert.getBasicConstraints() != -1);
-                    certDetails.putString("modulus", getModulus(cert));
-                    certDetails.putInt("bits", getModulusBitLength(cert));
-                    certDetails.putString("exponent", "0x" + getExponent(cert));
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        certDetails.putString("pubkey", Base64.getEncoder().encodeToString(cert.getPublicKey().getEncoded()));
+                    if (cert.getPublicKey() instanceof RSAPublicKey) {
+                        certDetails.putString("modulus", getModulus(cert));
+                        certDetails.putInt("bits", getModulusBitLength(cert));
+                        certDetails.putString("exponent", "0x" + getExponent(cert));
                     }
+                    certDetails.putString("pubkey", Base64.encodeToString(cert.getPublicKey().getEncoded(), Base64.NO_WRAP));
+                    certDetails.putString("raw", Base64.encodeToString(cert.getEncoded(), Base64.NO_WRAP));
                     certDetails.putString("valid_from", formatDate(cert.getNotBefore()));
                     certDetails.putString("valid_to", formatDate(cert.getNotAfter()));
                     certDetails.putString("fingerprint", getFingerprint(cert, "SHA-1"));

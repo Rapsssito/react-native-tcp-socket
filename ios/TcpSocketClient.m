@@ -950,6 +950,12 @@ typedef NS_ENUM(NSInteger, PEMType) {
         CFRelease(issuerSequence);
     }
 
+    CFDataRef raw = SecCertificateCopyData(certificate);
+    if (raw) {
+        certInfo[@"raw"] = [(__bridge NSData *)raw base64EncodedStringWithOptions:0];
+        CFRelease(raw);
+    }
+
     return certInfo;
 }
 
