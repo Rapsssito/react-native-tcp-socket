@@ -114,27 +114,31 @@ class TcpSocketClient extends TcpSocket {
         final String certAlias = tlsOptions.hasKey("certAlias") ? tlsOptions.getString("certAlias") : "";
         final KeystoreInfo keystoreInfo = new KeystoreInfo(keystoreName, caAlias, certAlias, keyAlias);
 
+        final boolean hasClientIdentity = (customTlsKey != null && customTlsCert != null) ||
+                (keyAlias != null && !keyAlias.isEmpty() && customTlsKey == null);
+
         if (tlsOptions.hasKey("rejectUnauthorized") && !tlsOptions.getBoolean("rejectUnauthorized")) {
-            if ((customTlsKey != null && customTlsCert != null) ||
-                    (keyAlias != null && !keyAlias.isEmpty() && customTlsKey == null) ) {
+            if (hasClientIdentity) {
                 ssf = SSLCertificateHelper.createCustomTrustedSocketFactory(
                         context,
                         customTlsCa,
                         customTlsKey,
                         customTlsCert,
-                        keystoreInfo
+                        keystoreInfo,
+                        false
                 );
             } else {
                 ssf = SSLCertificateHelper.createBlindSocketFactory();
             }
         } else {
-            ssf = (customTlsCa != null)
+            ssf = (customTlsCa != null || hasClientIdentity)
                     ? SSLCertificateHelper.createCustomTrustedSocketFactory(
                             context,
                             customTlsCa,
                             customTlsKey,
                             customTlsCert,
-                            keystoreInfo
+                            keystoreInfo,
+                            true
                     )
                     : (SSLSocketFactory) SSLSocketFactory.getDefault();
         }
