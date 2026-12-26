@@ -135,9 +135,10 @@ final class SSLCertificateHelper {
      *
      * @param context       Context used to open up the CA file
      * @param optionResCa   Raw resource file or string to the CA (in .crt or .cer format, for instance)
-     * @param optionResKey  Optional raw resource file or string to the Key (in .crt or .cer format, for instance)
-     * @param optionResCert Optional raw resource file or string to the Cert (in .crt or .cer format, for instance)
-     * @param keystoreInfo  Information about keystore name and key/cert alias
+     * @param optionResKey       Optional raw resource file or string to the Key (in .crt or .cer format, for instance)
+     * @param optionResCert      Optional raw resource file or string to the Cert (in .crt or .cer format, for instance)
+     * @param keystoreInfo       Information about keystore name and key/cert alias
+     * @param rejectUnauthorized Verify the server certificate against the CA (or the device's CAs if there is none)
      * @return An SSLSocketFactory which trusts the provided CA when provided to network clients
      */
     static SSLSocketFactory createCustomTrustedSocketFactory(
@@ -145,7 +146,8 @@ final class SSLCertificateHelper {
             final ResolvableOption optionResCa,
             final ResolvableOption optionResKey,
             final ResolvableOption optionResCert,
-            final KeystoreInfo keystoreInfo) throws IOException, GeneralSecurityException {
+            final KeystoreInfo keystoreInfo,
+            final boolean rejectUnauthorized) throws IOException, GeneralSecurityException {
 
         SSLSocketFactory ssf = null;
 
@@ -191,30 +193,44 @@ final class SSLCertificateHelper {
             KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
             keyManagerFactory.init(keyStore, new char[0]);
 
-            // Create an SSL context that uses the created trust manager
+            // A client identity must not switch off the server check: only rejectUnauthorized: false does
             SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(keyManagerFactory.getKeyManagers(), new TrustManager[]{new BlindTrustManager()}, null);
+            sslContext.init(
+                    keyManagerFactory.getKeyManagers(),
+                    rejectUnauthorized ? getTrustManagers(context, optionResCa) : new TrustManager[]{new BlindTrustManager()},
+                    null);
             return sslContext.getSocketFactory();
         } else {
-            // Keep old behavior
+            // Create an SSL context that uses the created trust manager
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(
+                    null,
+                    rejectUnauthorized ? getTrustManagers(context, optionResCa) : new TrustManager[]{new BlindTrustManager()},
+                    new SecureRandom());
+            return sslContext.getSocketFactory();
+        }
+    }
+
+    /**
+     * Trust managers for the provided CA only, or for the device's default CAs if there is none.
+     */
+    private static TrustManager[] getTrustManagers(
+            @NonNull final Context context,
+            final ResolvableOption optionResCa) throws IOException, GeneralSecurityException {
+        KeyStore trustStore = null;
+        if (optionResCa != null) {
             InputStream caInput = getResolvableinputStream(context, optionResCa);
             // Generate the CA Certificate from the raw resource file
             Certificate ca = CertificateFactory.getInstance("X.509").generateCertificate(caInput);
             caInput.close();
             // Load the key store using the CA
-            keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
-            keyStore.load(null, null);
-            keyStore.setCertificateEntry("ca", ca);
-
-            // Initialize the TrustManager with this CA
-            TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-            tmf.init(keyStore);
-
-            // Create an SSL context that uses the created trust manager
-            SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, tmf.getTrustManagers(), new SecureRandom());
-            return sslContext.getSocketFactory();
+            trustStore = KeyStore.getInstance(KeyStore.getDefaultType());
+            trustStore.load(null, null);
+            trustStore.setCertificateEntry("ca", ca);
         }
+        TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        tmf.init(trustStore);
+        return tmf.getTrustManagers();
     }
 
     private static InputStream getRawResourceStream(@NonNull final Context context, @NonNull final String resourceUri) throws IOException {
