@@ -1,3 +1,9 @@
+## [6.4.5](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.4...v6.4.5) (2026-12-26)
+
+### Bug Fixes
+
+* emit Error objects on socket error events ([#249](https://github.com/Rapsssito/react-native-tcp-socket/issues/249)) ([3982d56](https://github.com/Rapsssito/react-native-tcp-socket/commit/3982d565a9b5682cb6415d33af68f2a09799b550))
+
 ## [6.4.4](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.3...v6.4.4) (2026-12-26)
 
 ### Bug Fixes
