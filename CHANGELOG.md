@@ -1,3 +1,9 @@
+## [6.4.4](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.3...v6.4.4) (2026-12-26)
+
+### Bug Fixes
+
+* **Android:** verify TLS server certificate when client certificate is set ([dee1241](https://github.com/Rapsssito/react-native-tcp-socket/commit/dee1241f5c3ab08cd714944224f30e1654c378a5))
+
 ## [6.4.3](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.2...v6.4.3) (2026-09-10)
 
 
