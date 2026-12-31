@@ -1,3 +1,13 @@
+## [6.4.7](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.6...v6.4.7) (2026-12-31)
+
+### Bug Fixes
+
+* **android:** shut down client executors on destroy ([#241](https://github.com/Rapsssito/react-native-tcp-socket/issues/241)) ([4f1f205](https://github.com/Rapsssito/react-native-tcp-socket/commit/4f1f2054b06f9d488eaf7d8d80494db7104a3478))
+
+### Performance Improvements
+
+* avoid base64 decode and re-encode in Socket.write ([#253](https://github.com/Rapsssito/react-native-tcp-socket/issues/253)) ([84ff4e0](https://github.com/Rapsssito/react-native-tcp-socket/commit/84ff4e05b2cb91a07e44b8c46bb6c727e46c31e0))
+
 ## [6.4.6](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.5...v6.4.6) (2026-12-31)
 
 ### Bug Fixes
