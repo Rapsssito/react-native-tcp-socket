@@ -1,3 +1,10 @@
+## [6.4.6](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.5...v6.4.6) (2026-12-31)
+
+### Bug Fixes
+
+* give natively accepted sockets ids that can never collide with JS socket ids ([#247](https://github.com/Rapsssito/react-native-tcp-socket/issues/247)) ([c9b5ad3](https://github.com/Rapsssito/react-native-tcp-socket/commit/c9b5ad3f6bc5b2ca7a184494bc9005b698ed486a))
+* **iOS:** don't crash when an accepted connection resets before it is reported ([#245](https://github.com/Rapsssito/react-native-tcp-socket/issues/245)) ([70d36e1](https://github.com/Rapsssito/react-native-tcp-socket/commit/70d36e1422df94c102fbe9ab4021f4715aa48828)), closes [#244](https://github.com/Rapsssito/react-native-tcp-socket/issues/244)
+
 ## [6.4.5](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.4...v6.4.5) (2026-12-26)
 
 ### Bug Fixes
