@@ -66,6 +66,7 @@ NSString *const RCTTCPErrorDomain = @"RCTTCPErrorDomain";
     long _sendTag;
     SecTrustRef _peerTrust;
     SecIdentityRef _clientIdentity;
+    NSDictionary *_tlsOptionsPending;
 }
 
 - (id)initWithClientId:(NSNumber *)clientID
@@ -169,7 +170,7 @@ NSString *const RCTTCPErrorDomain = @"RCTTCPErrorDomain";
                                 error:error];
     }
     if (result && tlsOptions) {
-        [self startTLS:tlsOptions];
+        _tlsOptionsPending = [tlsOptions copy]; // Save for later
     }
     return result;
 }
@@ -613,9 +614,15 @@ NSString *const RCTTCPErrorDomain = @"RCTTCPErrorDomain";
         return;
     }
 
-    // Show up if SSL handsake is done
+    // Show up if SSL handshake is done
     if (!_tls) {
-        [_clientDelegate onConnect:self];
+        if (_tlsOptionsPending) {
+            [self startTLS:_tlsOptionsPending];
+            _tlsOptionsPending = nil;
+        } else {
+            [_clientDelegate onConnect:self];
+            _connecting = false;
+        }
     }
     [sock readDataWithTimeout:-1 tag:_id.longValue];
 }

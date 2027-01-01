@@ -5,6 +5,8 @@ import EventEmitter from 'eventemitter3';
 import { Buffer } from 'buffer';
 import { nativeEventEmitter, getNextId } from './Globals';
 
+const BASE64_REGEX = /^[A-Za-z0-9+/]*={0,2}$/;
+
 /**
  * @typedef {"ascii" | "utf8" | "utf-8" | "utf16le" | "ucs2" | "ucs-2" | "base64" | "latin1" | "binary" | "hex"} BufferEncoding
  *
@@ -339,15 +341,34 @@ export default class Socket extends EventEmitter {
     write(buffer, encoding, cb) {
         if (this._pending || this._destroyed) throw new Error('Socket is closed.');
 
-        const generatedBuffer = this._generateSendBuffer(buffer, encoding);
-        this._writeBufferSize += generatedBuffer.byteLength;
+        // Forward well-formed base64 strings untouched instead of decoding and re-encoding
+        // them in JS. Other inputs keep the existing normalization path.
+        /** @type {string} */
+        let sendBuffer;
+        /** @type {number} */
+        let byteLength;
+        if (
+            typeof buffer === 'string' &&
+            encoding === 'base64' &&
+            buffer.length % 4 === 0 &&
+            BASE64_REGEX.test(buffer)
+        ) {
+            sendBuffer = buffer;
+            const padding = buffer.endsWith('==') ? 2 : buffer.endsWith('=') ? 1 : 0;
+            byteLength = (buffer.length / 4) * 3 - padding;
+        } else {
+            const generatedBuffer = this._generateSendBuffer(buffer, encoding);
+            sendBuffer = generatedBuffer.toString('base64');
+            byteLength = generatedBuffer.byteLength;
+        }
+        this._writeBufferSize += byteLength;
         const currentMsgId = this._msgId;
         this._msgId = (this._msgId + 1) % Number.MAX_SAFE_INTEGER;
         const msgEvtHandler = (/** @type {{id: number, msgId: number, err?: string}} */ evt) => {
             const { msgId, err } = evt;
             if (msgId === currentMsgId) {
                 this._msgEvtEmitter.removeListener('written', msgEvtHandler);
-                this._writeBufferSize -= generatedBuffer.byteLength;
+                this._writeBufferSize -= byteLength;
                 this._lastRcvMsgId = msgId;
                 this._resetTimeout();
                 if (this.writableNeedDrain && this._lastSentMsgId === msgId) {
@@ -365,8 +386,8 @@ export default class Socket extends EventEmitter {
         const ok = this._writeBufferSize < this.writableHighWaterMark;
         if (!ok) this.writableNeedDrain = true;
         this._lastSentMsgId = currentMsgId;
-        this._bytesWritten += generatedBuffer.byteLength;
-        NativeModules.TcpSockets.write(this._id, generatedBuffer.toString('base64'), currentMsgId);
+        this._bytesWritten += byteLength;
+        NativeModules.TcpSockets.write(this._id, sendBuffer, currentMsgId);
         return ok;
     }
 
@@ -465,7 +486,7 @@ export default class Socket extends EventEmitter {
         this._errorListener = this._eventEmitter.addListener('error', (evt) => {
             if (evt.id !== this._id) return;
             this.destroy();
-            this.emit('error', evt.error);
+            this.emit('error', new Error(evt.error));
         });
         this._closeListener = this._eventEmitter.addListener('close', (evt) => {
             if (evt.id !== this._id) return;

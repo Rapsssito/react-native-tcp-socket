@@ -1,3 +1,39 @@
+## [6.4.7](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.6...v6.4.7) (2026-12-31)
+
+### Bug Fixes
+
+* **android:** shut down client executors on destroy ([#241](https://github.com/Rapsssito/react-native-tcp-socket/issues/241)) ([4f1f205](https://github.com/Rapsssito/react-native-tcp-socket/commit/4f1f2054b06f9d488eaf7d8d80494db7104a3478))
+
+### Performance Improvements
+
+* avoid base64 decode and re-encode in Socket.write ([#253](https://github.com/Rapsssito/react-native-tcp-socket/issues/253)) ([84ff4e0](https://github.com/Rapsssito/react-native-tcp-socket/commit/84ff4e05b2cb91a07e44b8c46bb6c727e46c31e0))
+
+## [6.4.6](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.5...v6.4.6) (2026-12-31)
+
+### Bug Fixes
+
+* give natively accepted sockets ids that can never collide with JS socket ids ([#247](https://github.com/Rapsssito/react-native-tcp-socket/issues/247)) ([c9b5ad3](https://github.com/Rapsssito/react-native-tcp-socket/commit/c9b5ad3f6bc5b2ca7a184494bc9005b698ed486a))
+* **iOS:** don't crash when an accepted connection resets before it is reported ([#245](https://github.com/Rapsssito/react-native-tcp-socket/issues/245)) ([70d36e1](https://github.com/Rapsssito/react-native-tcp-socket/commit/70d36e1422df94c102fbe9ab4021f4715aa48828)), closes [#244](https://github.com/Rapsssito/react-native-tcp-socket/issues/244)
+
+## [6.4.5](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.4...v6.4.5) (2026-12-26)
+
+### Bug Fixes
+
+* emit Error objects on socket error events ([#249](https://github.com/Rapsssito/react-native-tcp-socket/issues/249)) ([3982d56](https://github.com/Rapsssito/react-native-tcp-socket/commit/3982d565a9b5682cb6415d33af68f2a09799b550))
+
+## [6.4.4](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.3...v6.4.4) (2026-12-26)
+
+### Bug Fixes
+
+* **Android:** verify TLS server certificate when client certificate is set ([dee1241](https://github.com/Rapsssito/react-native-tcp-socket/commit/dee1241f5c3ab08cd714944224f30e1654c378a5))
+
+## [6.4.3](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.2...v6.4.3) (2026-09-10)
+
+
+### Bug Fixes
+
+* **iOS:** defer startTLS until didConnectToHost ([#217](https://github.com/Rapsssito/react-native-tcp-socket/issues/217)) ([ef5a63f](https://github.com/Rapsssito/react-native-tcp-socket/commit/ef5a63f50efa882a0669ee22cb0b64e82960fa6e))
+
 ## [6.4.2](https://github.com/Rapsssito/react-native-tcp-socket/compare/v6.4.1...v6.4.2) (2026-07-26)
 
 

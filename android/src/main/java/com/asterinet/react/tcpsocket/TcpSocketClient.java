@@ -19,8 +19,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.regex.Pattern;
-
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SNIHostName;
@@ -215,27 +215,31 @@ class TcpSocketClient extends TcpSocket {
         final String certAlias = tlsOptions.hasKey("certAlias") ? tlsOptions.getString("certAlias") : "";
         final KeystoreInfo keystoreInfo = new KeystoreInfo(keystoreName, caAlias, certAlias, keyAlias);
 
+        final boolean hasClientIdentity = (customTlsKey != null && customTlsCert != null) ||
+                (keyAlias != null && !keyAlias.isEmpty() && customTlsKey == null);
+
         if (tlsOptions.hasKey("rejectUnauthorized") && !tlsOptions.getBoolean("rejectUnauthorized")) {
-            if ((customTlsKey != null && customTlsCert != null) ||
-                    (keyAlias != null && !keyAlias.isEmpty() && customTlsKey == null) ) {
+            if (hasClientIdentity) {
                 ssf = SSLCertificateHelper.createCustomTrustedSocketFactory(
                         context,
                         customTlsCa,
                         customTlsKey,
                         customTlsCert,
-                        keystoreInfo
+                        keystoreInfo,
+                        false
                 );
             } else {
                 ssf = SSLCertificateHelper.createBlindSocketFactory();
             }
         } else {
-            ssf = (customTlsCa != null)
+            ssf = (customTlsCa != null || hasClientIdentity)
                     ? SSLCertificateHelper.createCustomTrustedSocketFactory(
                             context,
                             customTlsCa,
                             customTlsKey,
                             customTlsCert,
-                            keystoreInfo
+                            keystoreInfo,
+                            true
                     )
                     : (SSLSocketFactory) SSLSocketFactory.getDefault();
         }
@@ -253,23 +257,29 @@ class TcpSocketClient extends TcpSocket {
      * @param data data to be sent
      */
     public void write(final int msgId, final byte[] data) {
-        writeExecutor.execute(new Runnable() {
-            @Override
-            public void run() {
-                final Socket s = socket;
-                if (s == null) {
-                    receiverListener.onError(getId(), new IOException("Attempted to write to closed socket"));
-                    return;
+        try {
+            writeExecutor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    final Socket s = socket;
+                    if (s == null) {
+                        receiverListener.onError(getId(), new IOException("Attempted to write to closed socket"));
+                        return;
+                    }
+                    try {
+                        s.getOutputStream().write(data);
+                        receiverListener.onWritten(getId(), msgId, null);
+                    } catch (IOException e) {
+                        receiverListener.onWritten(getId(), msgId, e);
+                        receiverListener.onError(getId(), e);
+                    }
                 }
-                try {
-                    s.getOutputStream().write(data);
-                    receiverListener.onWritten(getId(), msgId, null);
-                } catch (IOException e) {
-                    receiverListener.onWritten(getId(), msgId, e);
-                    receiverListener.onError(getId(), e);
-                }
-            }
-        });
+            });
+        } catch (RejectedExecutionException e) {
+            final IOException closed = new IOException("Attempted to write to closed socket");
+            receiverListener.onWritten(getId(), msgId, closed);
+            receiverListener.onError(getId(), closed);
+        }
     }
 
     public ReadableMap getPeerCertificate() {
@@ -294,6 +304,9 @@ class TcpSocketClient extends TcpSocket {
             }
         } catch (IOException e) {
             receiverListener.onClose(getId(), e);
+        } finally {
+            listenExecutor.shutdown();
+            writeExecutor.shutdown();
         }
     }
 
