@@ -27,6 +27,8 @@ const BASE64_REGEX = /^[A-Za-z0-9+/]*={0,2}$/;
  * tlsCheckValidity?: boolean,
  * tlsCert?: any,
  * connectTimeout?: number,
+ * servername?: string,
+ * checkServerIdentity?: boolean,
  * }} ConnectionOptions
  *
  * @typedef {object} ReadableEvents
